@@ -7,6 +7,7 @@ type Auth = {
   loading: boolean;
   authenticate: (mode: 'login' | 'signup', fields: object) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: User | null) => void;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -56,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, authenticate, logout }}>
+    <AuthContext.Provider value={{ user, loading, authenticate, logout, updateUser: setUser }}>
       {children}
     </AuthContext.Provider>
   );
