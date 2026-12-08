@@ -50,3 +50,9 @@ form button[type="submit"] { padding: 10px 16px; border-radius: var(--radius); b
   .header-inner { flex-wrap: wrap; }
   .search input { width: 100%; }
 }
+/* ---------- Account page ---------- */
+fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+.page h2 { margin-top: 32px; }
+.button-danger { padding: 10px 16px; border-radius: var(--radius); background: #b42318; color: var(--white); border: none; font: inherit; font-weight: 600; cursor: pointer; }
+.button-danger:hover { background: #912018; }
+.button-danger:disabled { opacity: 0.6; cursor: default; }

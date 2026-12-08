@@ -57,7 +57,7 @@ export const Header: React.FC = () => {
 
               {!loading && (user ? (
               <>
-                <span>{user.display_name}</span>
+                <Link to="/account">{user.display_name}</Link>
                 <button type="button" onClick={signOut} disabled={signingOut}>
                   Log out
                 </button>

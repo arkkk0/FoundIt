@@ -4,6 +4,7 @@ import { AllPosts } from './pages/AllPosts';
 import { SinglePost } from './pages/SinglePost';
 import { CreatePost } from './pages/CreatePost';
 import { EditPost } from './pages/EditPost';
+import { AccountPage } from './pages/AccountPage';
 import { Layout } from './components/Layout';
 import { AuthProvider } from './auth';
 import { AuthPage } from './pages/AuthPage';
@@ -20,6 +21,7 @@ const App: React.FC = () => {
             <Route path="/posts/:id" element={<SinglePost />} />
             <Route path="/create" element={<CreatePost />} />
             <Route path="/posts/:id/edit" element={<EditPost />} />
+            <Route path="/account" element={<AccountPage />} />
           </Routes>
         </Layout>
       </AuthProvider>
