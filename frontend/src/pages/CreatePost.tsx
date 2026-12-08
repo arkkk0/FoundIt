@@ -120,7 +120,11 @@ export const CreatePost = () => {
               step="1"
               required
             />
+            <small>
+              (Electronics: 1, Keys: 2, Wallets: 3, Bags: 4, Clothing: 5, Water Bottles: 6, Books &amp; Notes: 7, Jewelry &amp; Accessories: 8, Other: 9)
+            </small>
           </p>
+
 
           <p>
             <label htmlFor="description">Description</label>

@@ -1,6 +1,7 @@
 import React,{ useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { postImageUrl } from '../api/uploadPhoto';
+import { PostMap } from '../components/PostMap';
 
 type PostSummary = {
   id: number;
@@ -10,6 +11,8 @@ type PostSummary = {
   location_label: string | null;
   status: 'open' | 'returned';
   image_key: string | null;
+  latitude: number;
+  longitude: number;
 };
 
 export const AllPosts = () => {
@@ -80,6 +83,11 @@ export const AllPosts = () => {
                 {post.location_label && (
                   <p>Location: {post.location_label}</p>
                 )}
+                <PostMap
+                  latitude={post.latitude}
+                  longitude={post.longitude}
+                  locationLabel={post.location_label}
+                />
               </article>
             </li>
           ))}

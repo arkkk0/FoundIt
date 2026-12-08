@@ -2,6 +2,7 @@ import React, { useEffect, useState, type SubmitEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { postImageUrl } from '../api/uploadPhoto';
+import { PostMap } from '../components/PostMap';
 
 type Post = {
   id: number;
@@ -13,6 +14,8 @@ type Post = {
   event_date: string;
   status: 'open' | 'returned';
   image_key: string | null;
+  latitude: number;
+  longitude: number;
 };
 
 type Comment = {
@@ -194,6 +197,11 @@ export const SinglePost = () => {
         {post.location_label && (
           <p>Location: {post.location_label}</p>
         )}
+        <PostMap
+          latitude={post.latitude}
+          longitude={post.longitude}
+          locationLabel={post.location_label}
+        />
 
         <p>
           Date: <time dateTime={post.event_date}>
