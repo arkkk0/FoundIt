@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, type SubmitEvent } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -26,11 +27,11 @@ type Comment = {
   created_at: string;
 };
 
-
 export const SinglePost = () => {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [post, setPost] = useState<Post | null>(null);
@@ -40,6 +41,9 @@ export const SinglePost = () => {
   const [error, setError] = useState('');
   const [commentError, setCommentError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<number | null>(
+    null
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -145,14 +149,49 @@ export const SinglePost = () => {
       setSubmitting(false);
     }
   }
-    async function removePost() {
-    if (!post || !window.confirm('Delete this post and its comments?')) return;
+
+  async function handleDeleteComment(commentId: number) {
+    if (!window.confirm('Are you sure you want to delete this comment?')) {
+      return;
+    }
+
+    setDeletingCommentId(commentId);
+    setCommentError('');
+
+    try {
+      const response = await fetch(`/api/comments/${commentId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        throw new Error(failure?.error || 'Failed to delete comment.');
+      }
+
+      setComments((previous) =>
+        previous.filter((comment) => comment.id !== commentId)
+      );
+    } catch (err) {
+      setCommentError(
+        err instanceof Error ? err.message : 'Failed to delete comment.'
+      );
+    } finally {
+      setDeletingCommentId(null);
+    }
+  }
+
+  async function removePost() {
+    if (!post || !window.confirm('Delete this post and its comments?')) {
+      return;
+    }
 
     setDeleting(true);
     setDeleteError('');
 
     try {
-      const response = await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
+      const response = await fetch(`/api/posts/${post.id}`, {
+        method: 'DELETE',
+      });
 
       if (!response.ok) {
         const failure = await response.json().catch(() => null);
@@ -161,14 +200,20 @@ export const SinglePost = () => {
 
       navigate('/', { replace: true });
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Could not delete post.');
+      setDeleteError(
+        err instanceof Error ? err.message : 'Could not delete post.'
+      );
     } finally {
       setDeleting(false);
     }
   }
 
   if (loading) {
-    return <main><p>Loading post...</p></main>;
+    return (
+      <main>
+        <p>Loading post...</p>
+      </main>
+    );
   }
 
   if (error || !post) {
@@ -186,17 +231,21 @@ export const SinglePost = () => {
 
       <article>
         <h1>{post.title}</h1>
+
         {post.image_key && (
           <img src={postImageUrl(post.id)} alt={post.title} width={400} />
         )}
+
         <p>
           {post.type === 'lost' ? 'Lost' : 'Found'} · {post.status}
         </p>
+
         <p>{post.description}</p>
 
         {post.location_label && (
           <p>Location: {post.location_label}</p>
         )}
+
         <PostMap
           latitude={post.latitude}
           longitude={post.longitude}
@@ -204,20 +253,22 @@ export const SinglePost = () => {
         />
 
         <p>
-          Date: <time dateTime={post.event_date}>
+          Date:{' '}
+          <time dateTime={post.event_date}>
             {new Date(post.event_date).toLocaleString()}
           </time>
         </p>
 
         {user?.id === post.author_id && (
-  <p>
-    <Link to={`/posts/${post.id}/edit`}>Edit post</Link>{' '}
-    <button type="button" onClick={removePost} disabled={deleting}>
-      {deleting ? 'Deleting…' : 'Delete post'}
-    </button>
-  </p>
-)}
-{deleteError && <p role="alert">{deleteError}</p>}
+          <p>
+            <Link to={`/posts/${post.id}/edit`}>Edit post</Link>{' '}
+            <button type="button" onClick={removePost} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Delete post'}
+            </button>
+          </p>
+        )}
+
+        {deleteError && <p role="alert">{deleteError}</p>}
       </article>
 
       <section>
@@ -233,37 +284,56 @@ export const SinglePost = () => {
           {comments.map((comment) => (
             <li key={comment.id}>
               <p>{comment.body}</p>
+
               <p>
-                 {comment.author_name} ·{' '}
+                {comment.author_name} ·{' '}
                 <time dateTime={comment.created_at}>
                   {new Date(comment.created_at).toLocaleString()}
                 </time>
               </p>
+
+              {user?.id === comment.author_id && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteComment(comment.id)}
+                  disabled={deletingCommentId === comment.id}
+                >
+                  {deletingCommentId === comment.id
+                    ? 'Deleting...'
+                    : 'Delete'}
+                </button>
+              )}
             </li>
           ))}
         </ul>
 
-        {user ? (<form onSubmit={handleSubmit}>
-          <label htmlFor="comment">Add a comment</label>
-          <textarea
-            id="comment"
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            maxLength={2000}
-            rows={3}
-            required
-            disabled={submitting}
-          />
+        {user ? (
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="comment">Add a comment</label>
 
-          <button
-            type="submit"
-            disabled={submitting || !body.trim()}
-          >
-            {submitting ? 'Posting...' : 'Post Comment'}
-          </button>
-        </form>
-        ) : !authLoading && (
-          <p><Link to="/login">Sign in</Link> to comment.</p>
+            <textarea
+              id="comment"
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              maxLength={2000}
+              rows={3}
+              required
+              disabled={submitting}
+            />
+
+            <button
+              type="submit"
+              disabled={submitting || !body.trim()}
+            >
+              {submitting ? 'Posting...' : 'Post Comment'}
+            </button>
+          </form>
+        ) : (
+          !authLoading && (
+            <p>
+              <Link to="/login">Sign in</Link> to comment.
+            </p>
+          )
         )}
       </section>
     </main>
