@@ -34,7 +34,7 @@ export const CreatePost = () => {
       !longitude ||
       !Number.isFinite(Number(latitude)) ||
       !Number.isFinite(Number(longitude)) ||
-      (postType === 'found' && !verificationQuestion)
+      (postType === 'found' && (!hasPhoto || !verificationQuestion))
     ) {
       setError('Please complete all required fields.');
       return;
@@ -156,12 +156,15 @@ export const CreatePost = () => {
             />
           </p>
           <p>
-            <label htmlFor="photo">Photo</label>
+            <label htmlFor="photo">
+              Photo{postType === 'found' ? '' : ' (optional)'}
+            </label>
             <input
             id="photo"
             name="photo"
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
+            required={postType === 'found'}
             />
           </p>
 
