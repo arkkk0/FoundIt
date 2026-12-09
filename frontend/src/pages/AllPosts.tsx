@@ -1,5 +1,5 @@
 import React,{ useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { postImageUrl } from '../api/uploadPhoto';
 import { PostMap } from '../components/PostMap';
 
@@ -19,13 +19,18 @@ export const AllPosts = () => {
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get('q')?.trim() ?? '';
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadPosts() {
+      setLoading(true);
+      setError('');
       try {
-        const response = await fetch('/api/posts', {
+        const url = search ? `/api/posts?q=${encodeURIComponent(search)}` : '/api/posts';
+        const response = await fetch(url, {
           signal: controller.signal,
         });
 
@@ -51,18 +56,30 @@ export const AllPosts = () => {
     void loadPosts();
 
     return () => controller.abort();
-  }, []);
+  }, [search]);
 
   return (
     <main>
-      <h1>All Lost &amp; Found Posts</h1>
+      {search ? (
+        <>
+          <h1>Results for “{search}”</h1>
+          <p>
+            {!loading && !error && `${posts.length} ${posts.length === 1 ? 'post' : 'posts'} found · `}
+            <Link to="/">Show all posts</Link>
+          </p>
+        </>
+      ) : (
+        <h1>All Lost &amp; Found Posts</h1>
+      )}
 
       {loading && <p>Loading posts...</p>}
 
       {error && <p>{error}</p>}
 
       {!loading && !error && posts.length === 0 && (
-        <p>No posts yet. <Link to="/create">Create a post</Link>.</p>
+        search
+          ? <p>No posts match your search. Try fewer or different words.</p>
+          : <p>No posts yet. <Link to="/create">Create a post</Link>.</p>
       )}
 
       {!loading && !error && posts.length > 0 && (

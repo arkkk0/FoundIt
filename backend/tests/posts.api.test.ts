@@ -132,6 +132,54 @@ describe('GET /posts', () => {
   })
 })
 
+describe('GET /posts?q= (search)', () => {
+  async function createPosts() {
+    const send = (fields: Record<string, unknown>) =>
+      request(app).post('/posts').set('Cookie', ownerCookie).send(lostPost(fields))
+    const bottle = await send({ title: 'Black water bottle', description: 'Has stickers on it', location_label: 'Atkins Library' })
+    const keys = await send({ title: 'Car keys', description: 'Toyota key with a black lanyard', location_label: 'Student Union' })
+    const laptop = await send({ title: 'Laptop charger', description: 'USB-C charger', location_label: 'Woodward Hall' })
+    return { bottle: bottle.body.id, keys: keys.body.id, laptop: laptop.body.id }
+  }
+  const idsOf = (body: { id: number }[]) => body.map((p) => p.id)
+
+  it('finds posts by words in the title, description, or location', async () => {
+    const posts = await createPosts()
+    expect(idsOf((await request(app).get('/posts?q=bottle')).body)).toContain(posts.bottle)
+    expect(idsOf((await request(app).get('/posts?q=lanyard')).body)).toContain(posts.keys)
+    expect(idsOf((await request(app).get('/posts?q=woodward')).body)).toContain(posts.laptop)
+  })
+
+  it('leaves out posts that do not match', async () => {
+    const posts = await createPosts()
+    const ids = idsOf((await request(app).get('/posts?q=charger')).body)
+    expect(ids).toContain(posts.laptop)
+    expect(ids).not.toContain(posts.bottle)
+    expect(ids).not.toContain(posts.keys)
+  })
+
+  it('matches partial words and word forms', async () => {
+    const posts = await createPosts()
+    expect(idsOf((await request(app).get('/posts?q=bott')).body)).toContain(posts.bottle)
+    expect(idsOf((await request(app).get('/posts?q=bottles')).body)).toContain(posts.bottle)
+  })
+
+  it('ranks title matches above description matches', async () => {
+    const posts = await createPosts()
+    // "black" is in the bottle's title but only in the keys' description
+    const ids = idsOf((await request(app).get('/posts?q=black')).body)
+    expect(ids.indexOf(posts.bottle)).toBeLessThan(ids.indexOf(posts.keys))
+  })
+
+  it('treats symbols safely and returns every post for an empty search', async () => {
+    const posts = await createPosts()
+    const weird = await request(app).get("/posts?q=' %26 | ! ( :*")
+    expect(weird.status).toBe(200)
+    const all = await request(app).get('/posts?q=')
+    expect(idsOf(all.body)).toEqual(expect.arrayContaining([posts.bottle, posts.keys, posts.laptop]))
+  })
+})
+
 describe('GET /posts/:id', () => {
   it('returns one post', async () => {
     const created = await request(app).post('/posts').set('Cookie', ownerCookie).send(lostPost())

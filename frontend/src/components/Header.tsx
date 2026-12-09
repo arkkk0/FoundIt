@@ -1,12 +1,27 @@
-import React, { useState }  from 'react';
+import React, { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, PlusCircle, Bell, MapPin } from 'lucide-react'
 
 export const Header: React.FC = () => {
   const { user, loading, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') ?? '');
+
+  // Keep the box in step with the page (e.g. cleared when you go back to all posts)
+  useEffect(() => {
+    setSearch(searchParams.get('q') ?? '');
+  }, [searchParams]);
+
+  // Searching shows the matching posts on the home page: /?q=black+bottle
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = search.trim();
+    navigate(query ? `/?q=${encodeURIComponent(query)}` : '/');
+  }
 
   async function signOut() {
     setSigningOut(true);
@@ -33,15 +48,19 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Quick Search Bar */}
-          <div>
+          <form role="search" onSubmit={submitSearch}>
             <div className="search">
               <Search />
               <input
-                type="text"
+                type="search"
+                name="q"
+                aria-label="Search posts"
                 placeholder="Search lost & found items..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
-          </div>
+          </form>
 
           {/* Actions */}
           <div className="actions">

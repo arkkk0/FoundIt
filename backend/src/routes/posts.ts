@@ -61,9 +61,11 @@ postsRouter.post('/', requireUser, async (req, res) => {
   }
 })
 
-postsRouter.get('/', async (_req, res) => {
+// GET /posts lists every post; GET /posts?q=black+bottle searches them
+postsRouter.get('/', async (req, res) => {
   try {
-    res.json(await getPosts())
+    const search = typeof req.query.q === 'string' ? req.query.q.slice(0, 200) : ''
+    res.json(await getPosts(search))
   } catch (err) {
     handleError(res, err)
   }
