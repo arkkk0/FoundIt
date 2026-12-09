@@ -1,7 +1,12 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, PlusCircle, Bell, MapPin } from 'lucide-react'
+import { LogoMark } from './Logo';
+
+// "Raey Asse" -> "RA", used for the account circle
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || '?';
+}
 
 export const Header: React.FC = () => {
   const { user, loading, logout } = useAuth();
@@ -16,11 +21,11 @@ export const Header: React.FC = () => {
     setSearch(searchParams.get('q') ?? '');
   }, [searchParams]);
 
-  // Searching shows the matching posts on the home page: /?q=black+bottle
+  // Searching shows the matching posts on the Browse page: /posts?q=black+bottle
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = search.trim();
-    navigate(query ? `/?q=${encodeURIComponent(query)}` : '/');
+    navigate(query ? `/posts?q=${encodeURIComponent(query)}` : '/posts');
   }
 
   async function signOut() {
@@ -33,60 +38,58 @@ export const Header: React.FC = () => {
     } finally {
       setSigningOut(false);
     }
-}
+  }
+
   return (
     <header className="header">
-      <div>
-        <div className="header-inner">
-          
-          {/* Logo -> Links to / */}
-          <div className="logo">
-            <MapPin />
-            <Link to="/">
-              Found<span>It</span>
-            </Link>
-          </div>
+      <div className="header-inner">
+        <Link to="/" className="logo">
+          <LogoMark />
+          <span>FoundIt</span>
+        </Link>
 
-          {/* Quick Search Bar */}
-          <form role="search" onSubmit={submitSearch}>
-            <div className="search">
-              <Search />
-              <input
-                type="search"
-                name="q"
-                aria-label="Search posts"
-                placeholder="Search lost & found items..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-          </form>
+        <nav className="header-nav" aria-label="Main">
+          <Link to="/posts">Browse</Link>
+        </nav>
 
-          {/* Actions */}
-          <div className="actions">
-            {/* Create Post -> Links to /create */}
-            <Link to="/create" className="button">
-              <PlusCircle />
-              <span>Create Post</span>
-            </Link>
+        <form role="search" className="search" onSubmit={submitSearch}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            name="q"
+            aria-label="Search posts"
+            placeholder="Search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </form>
 
-            <button aria-label="Notifications">
-              <Bell />
-            </button>
-
-              {!loading && (user ? (
-              <>
-                <Link to="/account">{user.display_name}</Link>
-                <button type="button" onClick={signOut} disabled={signingOut}>
-                  Log out
-                </button>
-              </>
-            ) : (
-              <Link to="/login">Sign In</Link>
-            ))}
-            {error && <span role="alert">{error}</span>}
-          </div>
-
+        <div className="actions">
+          {!loading && (user ? (
+            <>
+              <button type="button" className="text-button" onClick={signOut} disabled={signingOut}>
+                Log out
+              </button>
+              <Link to="/account" className="avatar" aria-label={`Your account (${user.display_name})`} title={user.display_name}>
+                {initials(user.display_name)}
+              </Link>
+              <Link to="/create" className="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                New Post
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="text-link">Sign In</Link>
+              <Link to="/signup" className="button">Create Account</Link>
+            </>
+          ))}
+          {error && <span role="alert">{error}</span>}
         </div>
       </div>
     </header>

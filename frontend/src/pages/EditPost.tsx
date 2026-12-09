@@ -166,7 +166,7 @@ export const EditPost = () => {
     return (
       <main>
         <p>{loadError || 'Post not found.'}</p>
-        <Link to="/">Back to all posts</Link>
+        <Link to="/posts">Back to all posts</Link>
       </main>
     );
   }
