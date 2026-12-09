@@ -2,6 +2,8 @@ import React, { useEffect, useState, type SubmitEvent,} from 'react';
 import { postImageUrl, uploadPhoto } from '../api/uploadPhoto';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth';
+import { CampusBuildingDropdown } from '../components/CampusBuildingDropdown';
+
 
 type Post = {
   author_id: number;
@@ -232,42 +234,7 @@ export const EditPost = () => {
             />
           </p>
 
-          <p>
-            <label htmlFor="location_label">Location</label>
-            <input
-              id="location_label"
-              name="location_label"
-              defaultValue={post.location_label ?? ''}
-            />
-          </p>
-
-          <p>
-            <label htmlFor="latitude">Latitude</label>
-            <input
-              id="latitude"
-              name="latitude"
-              type="number"
-              min="-90"
-              max="90"
-              step="any"
-              defaultValue={post.latitude}
-              required
-            />
-          </p>
-
-          <p>
-            <label htmlFor="longitude">Longitude</label>
-            <input
-              id="longitude"
-              name="longitude"
-              type="number"
-              min="-180"
-              max="180"
-              step="any"
-              defaultValue={post.longitude}
-              required
-            />
-          </p>
+          <CampusBuildingDropdown />
 
           <p>
             <label htmlFor="event_date">Date &amp; Time</label>
