@@ -1,24 +1,20 @@
-import React,{ useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { postImageUrl } from '../api/uploadPhoto';
-import { PostMap } from '../components/PostMap';
+import { CATEGORIES, PostCard, type PostSummary } from '../components/PostCard';
+import { Chevrons } from '../components/Logo';
 
-type PostSummary = {
-  id: number;
-  type: 'lost' | 'found';
-  title: string;
-  description: string;
-  location_label: string | null;
-  status: 'open' | 'returned';
-  image_key: string | null;
-  latitude: number;
-  longitude: number;
-};
+const TYPES = [
+  { value: 'all', label: 'All' },
+  { value: 'lost', label: 'Lost' },
+  { value: 'found', label: 'Found' },
+] as const;
 
 export const AllPosts = () => {
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [type, setType] = useState<'all' | 'lost' | 'found'>('all');
+  const [category, setCategory] = useState('all');
   const [searchParams] = useSearchParams();
   const search = searchParams.get('q')?.trim() ?? '';
 
@@ -58,58 +54,81 @@ export const AllPosts = () => {
     return () => controller.abort();
   }, [search]);
 
+  // The tabs and category menu filter the posts already loaded
+  const shown = posts.filter((post) =>
+    (type === 'all' || post.type === type) &&
+    (category === 'all' || String(post.category_id) === category)
+  );
+  const filtered = type !== 'all' || category !== 'all';
+
   return (
-    <main>
-      {search ? (
+    <>
+      <div className="browse-head">
+        <div>
+          <h1>{search ? `Results for “${search}”` : 'Browse'}</h1>
+          {search && <Link to="/posts">Show all posts</Link>}
+        </div>
+        <div className="browse-filters">
+          <div role="group" aria-label="Post type" className="segmented">
+            {TYPES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={type === option.value}
+                onClick={() => setType(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <label htmlFor="category-filter" className="sr-only">Category</label>
+          <div className="select-wrap">
+            <select
+              id="category-filter"
+              className="pill-select"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="all">All Categories</option>
+              {CATEGORIES.map((option) => (
+                <option key={option.id} value={option.id}>{option.name}</option>
+              ))}
+            </select>
+            <Chevrons />
+          </div>
+        </div>
+      </div>
+
+      {loading && <p className="count">Loading posts...</p>}
+
+      {error && <p role="alert">{error}</p>}
+
+      {!loading && !error && shown.length > 0 && (
         <>
-          <h1>Results for “{search}”</h1>
-          <p>
-            {!loading && !error && `${posts.length} ${posts.length === 1 ? 'post' : 'posts'} found · `}
-            <Link to="/">Show all posts</Link>
+          <p className="count">
+            {shown.length} {shown.length === 1 ? 'item' : 'items'}{search ? ', best matches first' : ', newest first'}
           </p>
+          <ul className="card-grid">
+            {shown.map((post) => (
+              <li key={post.id}>
+                <PostCard post={post} />
+              </li>
+            ))}
+          </ul>
         </>
-      ) : (
-        <h1>All Lost &amp; Found Posts</h1>
       )}
 
-      {loading && <p>Loading posts...</p>}
-
-      {error && <p>{error}</p>}
-
-      {!loading && !error && posts.length === 0 && (
-        search
-          ? <p>No posts match your search. Try fewer or different words.</p>
-          : <p>No posts yet. <Link to="/create">Create a post</Link>.</p>
+      {!loading && !error && shown.length === 0 && (
+        <div className="empty-state">
+          <strong>No Posts</strong>
+          <span className="muted">
+            {search || filtered
+              ? 'Nothing matches yet. Try other words or filters.'
+              : 'Nothing has been posted yet. Post what you lost or found.'}
+          </span>
+          <Link to="/create" style={{ marginTop: 8, textDecoration: 'none' }}>New Post ›</Link>
+        </div>
       )}
-
-      {!loading && !error && posts.length > 0 && (
-        <ul>
-          {posts.map((post) => (
-            <li key={post.id}>
-              <article>
-                {post.image_key && (
-                  <img src={postImageUrl(post.id)} alt={post.title} width={240} />
-                )}
-                <h2>
-                  <Link to={`/posts/${post.id}`}>{post.title}</Link>
-                </h2>
-                <p>
-                  {post.type === 'lost' ? 'Lost' : 'Found'} · {post.status}
-                </p>
-                <p>{post.description}</p>
-                {post.location_label && (
-                  <p>Location: {post.location_label}</p>
-                )}
-                <PostMap
-                  latitude={post.latitude}
-                  longitude={post.longitude}
-                  locationLabel={post.location_label}
-                />
-              </article>
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+    </>
   );
 };
