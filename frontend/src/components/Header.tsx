@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogoMark } from './Logo';
 
 // "Raey Asse" -> "RA", used for the account circle
@@ -13,6 +13,7 @@ export const Header: React.FC = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const onLanding = useLocation().pathname === '/';
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') ?? '');
 
@@ -49,6 +50,8 @@ export const Header: React.FC = () => {
         </Link>
 
         <nav className="header-nav" aria-label="Main">
+          {onLanding && <a href="#how">How It Works</a>}
+          {onLanding && <a href="#features">Features</a>}
           <Link to="/posts">Browse</Link>
         </nav>
 
