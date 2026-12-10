@@ -1,8 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { PostCard, type PostSummary } from '../components/PostCard';
 import { FEATURE_ART } from '../components/LandingArt';
+import alchemist from '../assets/landing/alchemist.jpg';
+import airpods from '../assets/landing/airpods.jpg';
+import hydroflask from '../assets/landing/hydroflask.jpg';
+
+// The example items from the design, shown on the landing page
+const SHOWCASE = [
+  { img: alchemist, alt: 'Paperback copy of The Alchemist', status: 'Lost', className: 'lost', title: 'The Alchemist, paperback', place: 'Student Union · Oct 22', imgClass: 'showcase-book' },
+  { img: airpods, alt: 'White AirPods Pro in an open charging case', status: 'Found', className: 'found', title: 'AirPods Pro', place: 'Library Front Desk · Oct 25', imgClass: 'showcase-tall' },
+  { img: hydroflask, alt: 'Light blue Hydro Flask water bottle', status: 'Returned', className: 'returned', title: 'Hydro Flask, light blue', place: 'Back with its owner · Oct 20', imgClass: 'showcase-tall showcase-multiply' },
+];
 
 const FEATURES = [
   { title: 'Photos and map pins', body: 'Every post shows what the item looks like and the campus building it was in, pinned on a map.' },
@@ -14,22 +23,7 @@ const FEATURES = [
 
 export const Landing = () => {
   const { user } = useAuth();
-  const [latest, setLatest] = useState<PostSummary[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [feature, setFeature] = useState(0);
-
-  // The three newest posts fill the showcase; it stays empty until something is posted
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/posts', { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((posts: PostSummary[]) => setLatest(posts.slice(0, 3)))
-      .catch(() => {})
-      .finally(() => {
-        if (!controller.signal.aborted) setLoaded(true);
-      });
-    return () => controller.abort();
-  }, []);
 
   return (
     <div className="landing">
@@ -46,24 +40,23 @@ export const Landing = () => {
         </div>
 
         <div className="showcase">
-          {latest.length > 0 ? (
-            <ul className="showcase-grid" aria-label="Latest posts">
-              {latest.map((post) => (
-                <li key={post.id}><PostCard post={post} /></li>
-              ))}
-            </ul>
-          ) : (
-            <div className="showcase-empty">
-              {loaded && (
-                <>
-                  <strong>Nothing posted yet</strong>
-                  <span>The newest lost and found items will show up here.</span>
-                </>
-              )}
-            </div>
-          )}
+          <div className="showcase-grid">
+            {SHOWCASE.map((item) => (
+              <figure key={item.title} className="showcase-item">
+                <div className="showcase-photo">
+                  <img src={item.img} alt={item.alt} className={item.imgClass} />
+                </div>
+                <div aria-hidden="true" className="showcase-shadow" />
+                <figcaption>
+                  <span className={`status ${item.className}`}>{item.status}</span>
+                  <span className="showcase-title">{item.title}</span>
+                  <span className="showcase-place">{item.place}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
-        <p className="showcase-note">Lost, found, returned. <Link to="/posts">Browse every post ›</Link></p>
+        <p className="showcase-note">Lost, found, returned. Every post has a photo, category, place and date.</p>
       </section>
 
       <section id="how" aria-labelledby="how-h" className="section">
